@@ -85,3 +85,40 @@ def test_parse_name_pointers_and_labels():
         bytes.fromhex("03 77 77 77 c0 0c"),
         24
     )  == ("www.google.com", 30)
+    
+@pytest.mark.parametrize("response_data, offset, error_message", [
+    (
+        bytes.fromhex(
+            "59 87 81 80 00 01 00 01 00 00 00 00"  
+            "06 67 6f 6f 67 6c 65 03 63 6f"                         
+        ),
+        12,
+        "Invalid response formed!"
+    ),
+    (
+        bytes.fromhex(
+            "59 87 81 80 00 01 00 01 00 00 00 00"  
+            "06 67 6f 6f"                         
+        ),
+        12,
+        "Invalid response formed!"
+    ),
+    (
+        bytes.fromhex(
+            ""                           
+        ),
+        12,
+        "Invalid response formed!"
+    ),
+    (
+        bytes.fromhex(                         
+            "c0"                           
+        ),
+        0,
+        "Invalid response formed!"
+    ),
+])
+def test_validator_raises_validation_errors(response_data, offset, error_message):
+    with pytest.raises(ValueError, match=error_message):
+        response.parse_name(response_data, offset)
+  

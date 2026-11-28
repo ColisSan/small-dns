@@ -11,12 +11,24 @@ class Header:
     nscount: int
     arcount: int
 @dataclass
+class Question:
+    name: str    
+    qtype: int
+    qclass: int
+@dataclass
+class Record:
+    name: str    
+    rtype: int
+    rclass: int
+    ttl: int
+    rdata: str | bytes 
+@dataclass
 class Message:
     header: Header    
-    res_type: int
-    res_class: int
-    question: str
-    answer: str
+    questions: list[Question]
+    answers: list[Record]
+    authorities: list[Record]
+    additional: list[Record]
 
 def parse_response(response: bytes)-> Message:    
     parsed_header, offset = parse_header(response)
@@ -54,18 +66,22 @@ def parse_flags(flags: int)-> header_flags.Flags:
 
 def parse_name(response: bytes, offset: int)-> tuple[str, int]:    
     labels = []
+    
+    validate_response_offset(response, offset)
 
     while(True):
         if((response[offset] & 0b11000000) == 0b11000000):
+            validate_response_offset(response, offset + 1)
             pointer = ((response[offset] & 0b00111111) << 8) | response[offset + 1]
             rest, _ = parse_name(response,pointer)
             labels.append(rest)
-            offset += 2 
+            offset += 2
             break
         label_length = response[offset]
         offset += 1
         if label_length == 0:
             break
+        validate_response_offset(response, label_length+offset)
         labels.append(response[offset:(label_length+offset)].decode('ascii'))
         offset += label_length
         
@@ -75,3 +91,6 @@ def parse_name(response: bytes, offset: int)-> tuple[str, int]:
 def parse_type_and_class(response: bytes, offset: int)-> tuple[tuple[int,int], int]: 
     return struct.unpack(">HH", response[offset:(offset + 4)]), (offset + 4)
         
+def validate_response_offset(response: bytes, offset: int)-> None:
+    if(len(response) <= offset):
+        raise ValueError('Invalid response formed!')
