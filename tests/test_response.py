@@ -15,6 +15,15 @@ GOOGLE_REPLY = bytes.fromhex(
     "c0 0c 00 01 00 01 00 00 00 3f 00 04"   
     "8e fa cb ce"                           
 )
+NS_RECORD = bytes(12) + bytes.fromhex(
+    "02 75 6b 00"          # offset 12: ime "uk" (na ovo pokazuju pointeri)
+    "c0 0c"                # offset 16: početak NS zapisa, name = pointer na 12 → "uk"
+    "00 02"                # type 2 (NS)
+    "00 01"                # class IN
+    "00 00 00 3c"          # TTL 60
+    "00 06"                # rdlength 6
+    "03 6e 73 61 c0 0c"    # rdata: "nsa" + pointer na 12 → "nsa.uk"
+)
 
 @pytest.mark.parametrize("value, expected", [
     (0b1000000110000000,   header_flags.Flags(qr=1, rd=1, ra=1)),
@@ -122,3 +131,27 @@ def test_validator_raises_validation_errors(response_data, offset, error_message
     with pytest.raises(ValueError, match=error_message):
         response.parse_name(response_data, offset)
   
+def test_parse_record():
+    assert response.parse_record(GOOGLE_REPLY, 28) == (response.Record(name="google.com", rtype=1, rclass=1, ttl=63, rdata="142.250.203.206"), 44)
+  
+def test_parse_record_keeps_raw_bytes_for_other_types():
+    assert response.parse_record(bytes(12) + bytes.fromhex(
+        "01 61 00"       
+        "00 10"           
+        "00 01"           
+        "00 00 00 3c"     
+        "00 03"          
+        "02 68 69"       
+    ), 12) == (response.Record(name="a", rtype=16, rclass=1, ttl=60, rdata=b"\x02hi"), 28)
+  
+def test_parse_response():
+    assert response.parse_response(GOOGLE_REPLY) == response.Message(
+        header = response.Header(0x5987, header_flags.Flags(qr=1, rd=1, ra=1), 1, 1, 0, 0), 
+        questions = [response.Question("google.com", 1, 1)        ], 
+        answers = [response.Record("google.com", 1, 1, 63, "142.250.203.206")], 
+        authorities = [], 
+        additional = [],
+    )
+
+def test_ns_and_cname_gets_parsed():
+    assert response.parse_record(NS_RECORD, 16) == (response.Record(name="uk", rtype=2, rclass=1, ttl=60, rdata="nsa.uk"), 34)

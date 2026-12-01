@@ -108,10 +108,13 @@ def parse_record(response: bytes, offset: int)-> tuple[Record, int]:
     rdlength = struct.unpack(">H",response[offset:(offset+2)])[0]
     offset += 2
     
-    if res_type == 1:
-        rdata = ".".join(str(b) for b in response[offset:(offset+rdlength)])
-    else:
-        rdata = response[offset:(offset+rdlength)]
+    match res_type:
+        case 1: #A
+            rdata = ".".join(str(b) for b in response[offset:(offset+rdlength)])
+        case 2 | 5: #NS & CNAME
+            rdata, _ = parse_name(response, offset)
+        case _:
+            rdata = response[offset:(offset + rdlength)]
     
     offset += rdlength
     return Record(name = name, rtype= res_type, rclass=res_class, ttl=ttl, rdata=rdata), offset
