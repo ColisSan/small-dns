@@ -1,7 +1,6 @@
 from dataclasses import dataclass
-from dns_resolver.constants import header_flags
+from dns_resolver.constants import header_flags, response_types
 import struct
-from array import array
 
 @dataclass
 class Header:
@@ -109,10 +108,12 @@ def parse_record(response: bytes, offset: int)-> tuple[Record, int]:
     offset += 2
     
     match res_type:
-        case 1: #A
+        case response_types.TYPE_A: #A (IPv4 address)
             rdata = ".".join(str(b) for b in response[offset:(offset+rdlength)])
-        case 2 | 5: #NS & CNAME
+        case response_types.TYPE_NS | response_types.TYPE_CNAME: #NS & CNAME
             rdata, _ = parse_name(response, offset)
+        case response_types.TYPE_AAAA: #AAAA (IPv6 address)
+            rdata = ":".join(f"{b:04x}" for b in struct.unpack(">8H", response[offset:(offset+rdlength)]))
         case _:
             rdata = response[offset:(offset + rdlength)]
     

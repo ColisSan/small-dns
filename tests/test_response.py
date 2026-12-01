@@ -16,13 +16,13 @@ GOOGLE_REPLY = bytes.fromhex(
     "8e fa cb ce"                           
 )
 NS_RECORD = bytes(12) + bytes.fromhex(
-    "02 75 6b 00"          # offset 12: ime "uk" (na ovo pokazuju pointeri)
-    "c0 0c"                # offset 16: početak NS zapisa, name = pointer na 12 → "uk"
-    "00 02"                # type 2 (NS)
-    "00 01"                # class IN
-    "00 00 00 3c"          # TTL 60
-    "00 06"                # rdlength 6
-    "03 6e 73 61 c0 0c"    # rdata: "nsa" + pointer na 12 → "nsa.uk"
+    "02 75 6b 00"         
+    "c0 0c"                
+    "00 02"             
+    "00 01"              
+    "00 00 00 3c"          
+    "00 06"                
+    "03 6e 73 61 c0 0c"    
 )
 
 @pytest.mark.parametrize("value, expected", [
