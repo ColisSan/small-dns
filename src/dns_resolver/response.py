@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from dns_resolver.constants import header_flags
 import struct
+from array import array
 
 @dataclass
 class Header:
@@ -32,16 +33,23 @@ class Message:
 
 def parse_response(response: bytes)-> Message:    
     parsed_header, offset = parse_header(response)
-    question, offset = parse_name(response, offset)
-    (res_type, res_class), offset = parse_type_and_class(response, offset)
-    answer, offset = parse_name(response, offset)
+    
+    res_questions=[]
+    for _ in range(parsed_header.qdcount):
+        question, offset = parse_name(response, offset)
+        (res_type, res_class), offset = parse_type_and_class(response, offset)
+        res_questions.append(Question(name=question, qtype=res_type, qclass=res_class))
+        
+    res_records, offset = parse_records(response, offset, parsed_header.ancount)
+    res_authority, offset = parse_records(response, offset, parsed_header.nscount)
+    res_additional, offset = parse_records(response, offset, parsed_header.arcount)
 
     message = Message(
-        parsed_header,
-        res_type,
-        res_class,
-        question,
-        answer
+        header = parsed_header,
+        questions = res_questions,
+        answers = res_records,
+        authorities= res_authority,
+        additional= res_additional
     )
     
     return message
@@ -85,12 +93,37 @@ def parse_name(response: bytes, offset: int)-> tuple[str, int]:
         labels.append(response[offset:(label_length+offset)].decode('ascii'))
         offset += label_length
         
-    return ".".join(labels), offset
-        
+    return ".".join(labels), offset   
 
 def parse_type_and_class(response: bytes, offset: int)-> tuple[tuple[int,int], int]: 
     return struct.unpack(">HH", response[offset:(offset + 4)]), (offset + 4)
-        
+       
+def parse_record(response: bytes, offset: int)-> tuple[Record, int]:
+    name, offset = parse_name(response, offset)
+    (res_type, res_class), offset = parse_type_and_class(response, offset)
+    
+    ttl = struct.unpack(">I",response[offset:(offset+4)])[0]
+    offset += 4
+
+    rdlength = struct.unpack(">H",response[offset:(offset+2)])[0]
+    offset += 2
+    
+    if res_type == 1:
+        rdata = ".".join(str(b) for b in response[offset:(offset+rdlength)])
+    else:
+        rdata = response[offset:(offset+rdlength)]
+    
+    offset += rdlength
+    return Record(name = name, rtype= res_type, rclass=res_class, ttl=ttl, rdata=rdata), offset
+     
 def validate_response_offset(response: bytes, offset: int)-> None:
     if(len(response) <= offset):
         raise ValueError('Invalid response formed!')
+    
+def parse_records(response: bytes, offset:int , count:int )-> tuple[list[Record], int]:
+    res_records=[]
+    for _ in range(count):
+        record, offset = parse_record(response, offset)
+        res_records.append(record)
+        
+    return res_records, offset
