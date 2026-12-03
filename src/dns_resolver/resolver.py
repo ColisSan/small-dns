@@ -1,7 +1,6 @@
 from dns_resolver import response
 from dns_resolver.constants import response_types
 from dns_resolver import transport
-from pprint import pprint
 
 def find_next_server(message: response.Message) -> str | None:
     return next(

@@ -11,7 +11,7 @@ def send_query(server_ip: str, name: str, qtype: int = 1, rd: int = 0) -> bytes:
     
     with  sock_instance as sock:
         sock.settimeout(3)
-        sock.sendto(packet, (server_ip, 53))        
+        sock.sendto(packet, (server_ip, 53))
         data, _ = sock.recvfrom(4096)
 
     validate_response(data, query_id)
