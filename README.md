@@ -13,7 +13,7 @@ $ python -c 'from dns_resolver import resolver; print(resolver.resolve("www.gith
 
 ## 💡 Why
 
-I'm a web developer (PHP / Laravel / JS). I've typed thousands of domain names without knowing what actually happens between pressing Enter and the first byte arriving. This project is how I'm finding out.
+I've typed thousands of domain names without knowing what actually happens between pressing Enter and the first byte arriving. This project is how I'm finding out.
 
 The rules I set for myself:
 
